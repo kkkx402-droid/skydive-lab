@@ -12,12 +12,16 @@
 | [skills/skydive-gpu-rental/](skills/skydive-gpu-rental/) | 租卡 skill：就近找 5090、下单、装机、自动停机 |
 | [setup-vm-login.sh](setup-vm-login.sh) | 让 Claude 能登录本机的实验虚拟机，只跑一次 |
 
-## 打开画布
-用 [evoLoop](https://github.com/cyl19970726/evoLoop) 里的 `apps/canvas`：
+## 在另一台机器上接着画
+需要 Node 24。画布工具不用装依赖，克隆下来就能跑：
 
 ```bash
-node <evoLoop>/apps/canvas/bin/canvas.mjs open skydive-canvas --show
+git clone https://github.com/kkkx402-droid/skydive-lab.git
+git clone --depth 1 https://github.com/cyl19970726/evoLoop.git
+node evoLoop/apps/canvas/bin/canvas.mjs open skydive-lab/skydive-canvas --show
 ```
+
+让 agent 接着改时，先让它读 `evoLoop/apps/canvas/SKILL.md`。改完提交 `skydive-canvas/`，换机器前先 `git pull`。画布自带的历史版本（`.canvas/`）只留在各自的机器上，跨机器的历史看 git。
 
 ## 不进仓库的东西
 密码、API key、SSH 钥匙、会话钥匙、租卡账本、虚拟机用户名。
