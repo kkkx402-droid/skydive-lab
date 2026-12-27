@@ -1,7 +1,7 @@
 #!/bin/bash
-# 让 Claude 能登录虚拟机 Skydive-Lab。只需运行一次；密码由你自己输入，不会保存。
+# 让 Claude 能登录实验虚拟机。用法：bash setup-vm-login.sh [虚拟机地址]，不写就用 192.168.64.10。只需运行一次；密码由你自己输入，不会保存。
 set -e
-IP=192.168.64.10; KEY="$HOME/.ssh/skydive_lab"
+IP="${1:-192.168.64.10}"; KEY="$HOME/.ssh/skydive_lab"
 mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
 [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N '' -C skydive-lab -f "$KEY"
 read -r -p '虚拟机里的用户名（在虚拟机终端输入 whoami 可以看到）: ' U

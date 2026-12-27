@@ -9,6 +9,7 @@
 | [skydive-canvas/](skydive-canvas/) | 画布源文件，14 块：六层原理、20 种特殊情况、demo 方案 |
 | [docs/canvas.pdf](docs/canvas.pdf) | 画布的 PDF，不装工具也能看 |
 | [docs/实验记录.md](docs/实验记录.md) | 决定、实测数据、做到哪、还没验证什么 |
+| [docs/虚拟机配置.md](docs/虚拟机配置.md) | 虚拟 Mac 用什么装、在别的机器上怎么配 |
 | [skills/skydive-gpu-rental/](skills/skydive-gpu-rental/) | 租卡 skill：就近找 5090、下单、装机、自动停机 |
 | [setup-vm-login.sh](setup-vm-login.sh) | 让 Claude 能登录本机的实验虚拟机，只跑一次 |
 
