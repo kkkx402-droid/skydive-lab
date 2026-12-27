@@ -1,0 +1,19 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises'; import {execFileSync} from 'node:child_process';
+import * as R from '../scripts/rent.mjs';
+const plan = async o => ({...JSON.parse(await readFile(new URL('../assets/plan.example.json', import.meta.url))), approved: {byUser: true, offerId: 7}, ...o});
+const offer = o => ({id: 7, gpu_name: 'RTX 5090', num_gpus: 1, rentable: true, geolocation: 'Taiwan, TW', cpu_ram: 62 * 1024, disk_space: 500, cuda_max_good: 13, reliability2: .99, dph_total: .6, inet_down_cost: .002, inet_down: 400, driver_version: '580', public_ipaddr: '1.2.3.4', ...o});
+const mem = s => ({read: async () => s, save: async x => (s = structuredClone(x))});
+function fake({offers = [offer()], credit = 20, inst = [], put} = {}) { const calls = []; const api = async (m, p, b) => { calls.push([m, p.split('?')[0], b]);
+  if (p.startsWith('/api/v0/bundles')) return {offers}; if (p.startsWith('/api/v0/users')) return {credit}; if (p === '/api/v1/instances/') return {instances: inst};
+  if (p.startsWith('/api/v0/asks')) return put ? put() : {new_contract: 99}; return {success: true}; }; return {api, calls, paid: () => calls.filter(c => c[1].startsWith('/api/v0/asks')).length}; }
+const near = async () => 64;
+test('approved plan rents one machine with a self-stop', async () => { const f = fake(), l = mem(null); const r = await R.create(f.api, await plan(), l, near); assert.equal(r.phase, 'created'); assert.equal(f.paid(), 1); assert.match(f.calls.at(-1)[2].onstart, /21600/); assert.equal((await R.create(f.api, await plan(), l, near)).phase, 'earlier_rental_open'); assert.equal(f.paid(), 1); });
+for (const [name, set, phase] of [['no approval', {p: {approved: {byUser: false, offerId: 7}}}, 'not_approved'], ['offer gone', {f: {offers: []}}, 'offer_gone'], ['price rose', {f: {offers: [offer({dph_total: .71})]}}, 'offer_no_longer_fits'],
+  ['total too high', {p: {maxTotalUsd: 3}}, 'offer_no_longer_fits'], ['too far', {ms: 372}, 'too_far'], ['distance unknown', {ms: null}, 'too_far'], ['little credit', {f: {credit: 1}}, 'not_enough_credit'], ['label in use', {f: {inst: [{id: 1, label: 'skydive-lab'}]}}, 'label_already_in_use']])
+  test('never pays: ' + name, async () => { const f = fake(set.f); const r = await R.create(f.api, await plan(set.p), mem(null), async () => 'ms' in set ? set.ms : 64); assert.equal(r.phase, phase); assert.equal(f.paid(), 0); });
+test('a lost answer is not ordered again and is found by label', async () => { const inst = [], l = mem(null), f = fake({inst, put: () => { inst.push({id: 55, label: 'skydive-lab', actual_status: 'loading'}); throw Error('timeout'); }});
+  assert.equal((await R.create(f.api, await plan(), l, near)).phase, 'unclear'); assert.equal((await R.create(f.api, await plan(), l, near)).phase, 'earlier_rental_open'); assert.equal((await R.status(f.api, l)).instanceId, 55); assert.equal((await l.read()).instanceId, 55); assert.equal(f.paid(), 1); });
+test('destroy only touches the rented machine', async () => { const f = fake(), l = mem({phase: 'created', label: 'skydive-lab', instanceId: 99}); assert.equal((await R.destroy(f.api, l, 12)).phase, 'refused'); assert.equal(f.calls.length, 0); assert.equal((await R.destroy(f.api, l, 99)).phase, 'destroyed'); });
+test('far and unmeasured hosts are listed apart', async () => { const f = fake({offers: [offer(), offer({id: 8, public_ipaddr: '5.5.5.5'}), offer({id: 9, public_ipaddr: '6.6.6.6'})]}); const r = await R.search(f.api, await plan(), async ip => ({'1.2.3.4': 64, '5.5.5.5': 372})[ip] ?? null); assert.deepEqual(r.near.map(o => o.offerId), [7]); assert.equal(r.tooFarOrNotMeasured.length, 2); });
+test('the self-stop script is valid shell and fits the 4048 limit', () => { const s = R.watchdog(6); execFileSync('bash', ['-n'], {input: s}); assert.ok(s.length < 4048); });

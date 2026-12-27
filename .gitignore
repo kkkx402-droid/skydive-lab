@@ -1,0 +1,8 @@
+.DS_Store
+rental/
+vm-user.txt
+*.ledger.json
+*.lock
+*.key
+*.pem
+.env*

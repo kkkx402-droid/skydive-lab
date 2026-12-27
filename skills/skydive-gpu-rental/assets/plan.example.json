@@ -1,0 +1,15 @@
+{
+  "label": "skydive-lab",
+  "countries": ["HK", "TW", "KR", "JP", "SG", "VN"],
+  "maxRoundTripMs": 100,
+  "maxHourlyUsd": 0.7,
+  "maxHours": 6,
+  "maxTotalUsd": 5,
+  "minRamGb": 45,
+  "diskGb": 100,
+  "downloadGb": 45,
+  "minCudaMajor": 13,
+  "minReliability": 0.95,
+  "image": "nvidia/cuda:13.4.3-devel-ubuntu24.04",
+  "approved": {"byUser": false, "offerId": null}
+}
